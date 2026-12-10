@@ -1,29 +1,6 @@
 import './globals.css';
 import type { Metadata } from 'next';
-import { Inter } from 'next/font/google';
-import Navigation from '@/components/Navigation';
-import Footer from '@/components/Footer';
-
-const inter = Inter({ subsets: ['latin'] });
-
-export const metadata: Metadata = {
-  title: 'Arterio Bim Solution',
-  description: 'Transform your space with Arterio Bim Solution. We create stunning, functional interiors that reflect your unique style and enhance your lifestyle.',
-  keywords: 'interior design, home design, commercial design, space planning, interior decoration',
-};
-
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
-  return (
-    <html lang="en" className="scroll-smooth">
-      <body className={inter.className}>
-        <Navigation />
-        <main>{children}</main>
-        <Footer />
-      </body>
-    </html>
-  );
-}
+import { Header, Footer } from '@/components/redesign/Shell';
+import { company, siteUrl, indexable } from '@/lib/redesign';
+export const metadata: Metadata = {title:{default:'Arterio BIM Solution | Scan to BIM & Revit Modeling',template:'%s | Arterio BIM Solution'},description:'BIM modeling, Scan to BIM, structural detailing and MEP coordination from Indore, India.',...(siteUrl?{metadataBase:new URL(siteUrl)}:{}),robots:{index:indexable,follow:indexable},icons:{icon:'/bim-icon.svg'},applicationName:company.name};
+export default function RootLayout({children}:{children:React.ReactNode}){const schema={'@context':'https://schema.org','@type':'ProfessionalService',name:company.name,telephone:company.phone,email:company.email,address:{'@type':'PostalAddress',addressLocality:'Indore',addressRegion:'Madhya Pradesh',addressCountry:'IN',streetAddress:'Vijay Nagar'},...(siteUrl?{url:siteUrl}:{})};return <html lang="en"><body className="redesign"><a className="skip-link" href="#main-content">Skip to content</a><Header/><main id="main-content">{children}</main><Footer/><script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(schema).replace(/</g,'\\u003c')}}/></body></html>}

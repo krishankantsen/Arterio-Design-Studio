@@ -1,98 +1,27 @@
-export const dynamic = 'force-dynamic';
-// you can also export `runtime = 'edge'` if needed, but default nodejs works here
-
 import nodemailer from 'nodemailer';
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest,NextResponse } from 'next/server';
 import { z } from 'zod';
-
-// create reusable transporter using SMTP credentials from environment
-const transporter = nodemailer.createTransport({
-  host: process.env.EMAIL_HOST,
-  service: "Gmail",
-  port: 587,
-  secure: true, // true for 465, false for other ports
-  auth: {
-    user: process.env.EMAIL_USER,
-    pass: process.env.EMAIL_PASS,
-  },
-});
-
-const contactSchema = z.object({
-  name: z.string().min(2),
-  email: z.string().email(),
-  phone: z.string().min(10),
-  projectType: z.string().min(1),
-  message: z.string().min(10),
-});
-
-// respond to OPTIONS (CORS preflight) and other methods gracefully
-export function OPTIONS() {
-  // allow any origin or restrict as needed
-  return new NextResponse(null, { status: 200 });
-}
-
-export function GET() {
-  return NextResponse.json({ error: 'Method not allowed' }, { status: 405 });
-}
-
-export async function POST(request: NextRequest) {
-  console.log('contact API invoked with method', request.method);
-
-  try {
-    const body = await request.json();
-    const validatedData = contactSchema.parse(body);
-
-    const { name, email, phone, projectType, message } = validatedData;
-
-    // build html body for email
-    const htmlBody = `
-      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-        <h2 style="color: #d4af37;">New Contact Form Submission</h2>
-
-        <div style="background-color: #f5f5f5; padding: 20px; border-radius: 8px; margin: 20px 0;">
-          <h3 style="margin-top: 0; color: #333;">Contact Information</h3>
-          <p><strong>Name:</strong> ${name}</p>
-          <p><strong>Email:</strong> ${email}</p>
-          <p><strong>Phone:</strong> ${phone}</p>
-        </div>
-
-        <div style="background-color: #f5f5f5; padding: 20px; border-radius: 8px; margin: 20px 0;">
-          <h3 style="margin-top: 0; color: #333;">Project Details</h3>
-          <p><strong>Project Type:</strong> ${projectType}</p>
-          <p><strong>Message:</strong></p>
-          <p style="white-space: pre-line;">${message}</p>
-        </div>
-
-        <p style="color: #666; font-size: 14px;">
-          This email was sent from the Arterio Bim Solution contact form.
-        </p>
-      </div>
-    `;
-
-    // send mail with defined transport object
-    const mailOptions = {
-      from: process.env.EMAIL_FROM || email,
-      to: process.env.EMAIL_TO || 'arteriobimsolution@gmail.com',
-      subject: `New Contact Form Submission from ${name}`,
-      html: htmlBody,
-    };
-
-    try {
-      await transporter.sendMail(mailOptions);
-    } catch (mailError) {
-      console.error('Failed to send email:', mailError);
-      return NextResponse.json({ error: 'Failed to send email' }, { status: 500 });
-    }
-
-    return NextResponse.json(
-      { message: 'Email sent successfully' },
-      { status: 200 }
-    );
-  } catch (error) {
-    console.error('Error processing contact form:', error);
-    return NextResponse.json(
-      { error: 'Failed to process contact form', details: (error as Error).message },
-      { status: 500 }
-    );
-  }
-}
+export const runtime='nodejs';
+export const dynamic='force-dynamic';
+const optional=(max:number)=>z.string().trim().max(max).optional().default('');
+const schema=z.object({name:z.string().trim().min(2).max(120),email:z.string().trim().email().max(254),phone:optional(35),company:optional(160),projectType:z.string().trim().min(1).max(100),service:optional(200),lod:optional(50),standards:optional(100),timeline:optional(160),fileLink:optional(500),message:z.string().trim().min(10).max(5000),website:optional(200)});
+// Best-effort per-instance throttling. Configure a shared edge/WAF rate limit for production.
+const windows=new Map<string,{count:number;until:number}>();
+function limited(key:string){const now=Date.now();if(windows.size>1000)windows.forEach((v,k)=>{if(v.until<=now)windows.delete(k)});if(windows.size>=5000&&!windows.has(key))return true;const record=windows.get(key);if(!record||record.until<=now){windows.set(key,{count:1,until:now+600000});return false;}record.count++;return record.count>5;}
+export async function POST(request:NextRequest){try{
+  if(!request.headers.get('content-type')?.includes('application/json'))return NextResponse.json({error:'Expected JSON'},{status:415});
+  const origin=request.headers.get('origin');if(origin&&origin!==request.nextUrl.origin&&origin!==process.env.NEXT_PUBLIC_SITE_URL)return NextResponse.json({error:'Invalid origin'},{status:403});
+  const raw=await request.text();if(raw.length>20000)return NextResponse.json({error:'Request too large'},{status:413});
+  let body:unknown;try{body=JSON.parse(raw)}catch{return NextResponse.json({error:'Invalid JSON'},{status:400})}
+  const result=schema.safeParse(body);if(!result.success)return NextResponse.json({error:'Check the required fields'},{status:400});
+  const d=result.data;if(d.website)return NextResponse.json({message:'Received'});
+  const key=request.headers.get('x-forwarded-for')?.split(',')[0]?.trim()||'unknown';if(limited(key))return NextResponse.json({error:'Too many requests'},{status:429,headers:{'Retry-After':'600'}});
+  const {EMAIL_USER,EMAIL_PASS,EMAIL_HOST,EMAIL_PORT,EMAIL_SECURE,EMAIL_FROM,EMAIL_TO}=process.env;
+  if(!EMAIL_USER||!EMAIL_PASS)return NextResponse.json({error:'Email service unavailable'},{status:503});
+  const port=Number(EMAIL_PORT||587);
+  const transporter=nodemailer.createTransport({host:EMAIL_HOST||'smtp.gmail.com',port,secure:EMAIL_SECURE===undefined?port===465:EMAIL_SECURE==='true',auth:{user:EMAIL_USER,pass:EMAIL_PASS},connectionTimeout:10000,greetingTimeout:10000,socketTimeout:15000});
+  // Plain-text mail avoids injecting untrusted HTML. Reply-To uses validated email.
+  const text=Object.entries(d).filter(([k,v])=>k!=='website'&&v).map(([k,v])=>k+': '+v).join('\n\n');
+  await transporter.sendMail({from:EMAIL_FROM||EMAIL_USER,to:EMAIL_TO||'arteriobimsolution@gmail.com',replyTo:d.email,subject:'New Arterio BIM project brief',text});
+  return NextResponse.json({message:'Email sent successfully'});
+}catch(error){console.error('Contact delivery failed',error instanceof Error?error.name:'Unknown error');return NextResponse.json({error:'Unable to deliver your brief'},{status:500});}}
