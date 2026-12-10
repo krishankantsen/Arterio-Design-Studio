@@ -2,7 +2,7 @@
 This branch is a separate preview of the six-page design supplied by the client. Do not merge before review.
 
 ## Hosting
-Set NEXT_PUBLIC_SITE_URL to the verified production origin (e.g. https://your-domain.example, without trailing slash). Preview builds and builds without a configured production URL are intentionally noindex. Configure EMAIL_HOST, EMAIL_PORT, EMAIL_SECURE, EMAIL_USER, EMAIL_PASS, EMAIL_FROM and EMAIL_TO as described in README. On production, apply a shared rate limit to POST /api/contact; the in-process throttle is not distributed.
+The verified production origin is https://www.arteriobimsolution.com. Override NEXT_PUBLIC_SITE_URL if the domain changes. Vercel preview builds and local development are intentionally noindex. Configure EMAIL_HOST, EMAIL_PORT, EMAIL_SECURE, EMAIL_USER, EMAIL_PASS, EMAIL_FROM and EMAIL_TO as described in README. On production, apply a shared rate limit to POST /api/contact; the in-process throttle is not distributed.
 
 ## Verify before release
 - npm ci (or the repository's existing package manager), npm run build, npm run lint.

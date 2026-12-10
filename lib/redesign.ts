@@ -2,9 +2,9 @@ import type { Metadata } from 'next';
 
 export const company = { name: 'Arterio BIM Solution', phone: '+91 8085193131', email: 'arteriobimsolution@gmail.com', address: 'Vijay Nagar, Indore, India', hours: 'Mon–Fri, 10AM–8PM IST · global coordination on request' };
 export const routes = [['Services','/services'],['Portfolio','/portfolio'],['Process','/process'],['About','/about'],['Contact','/contact']] as const;
-// Set the verified production URL on the hosting provider, without a trailing slash.
-export const siteUrl = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, '');
-export const indexable = Boolean(siteUrl) && (!process.env.VERCEL_ENV || process.env.VERCEL_ENV === 'production');
+// Verified production domain; override for future domain changes.
+export const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://www.arteriobimsolution.com').replace(/\/$/, '');
+export const indexable = process.env.NODE_ENV === 'production' && (!process.env.VERCEL_ENV || process.env.VERCEL_ENV === 'production');
 export function seo(title: string, description: string, path: string): Metadata {
   return { title, description, ...(siteUrl ? { alternates: { canonical: siteUrl + path } } : {}), robots: { index: indexable, follow: indexable }, openGraph: { title: title + ' | ' + company.name, description, type: 'website', ...(siteUrl ? {url: siteUrl + path} : {}), siteName: company.name }, twitter: { card: 'summary', title, description } };
 }
