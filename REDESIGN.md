@@ -10,3 +10,6 @@ The verified production origin is https://www.arteriobimsolution.com. Override N
 - Run Lighthouse on the preview; confirm canonical URLs, sitemap, robots and structured data on production.
 - Verify portfolio image permissions, project sector labels, and the 4+/50+ marketing figures from the supplied PDF. The scan comparison is an illustrative SVG, not actual scan data. The team photo, client quote and case study client/location are intentionally omitted until supplied.
 - Existing Next.js dependencies remain unchanged to avoid mixing a framework migration with the design change. Upgrade and audit them before production.
+
+## Portfolio media
+The prebuild task fetches existing raster portfolio assets and generates 800px WebP files with content-hashed names, served directly from Vercel with immutable caching. The generated manifest maps each successful source URL; failed fetches retain the original URL and use Next image optimization. Check build logs for optimized counts. The script uses the pinned Next 13 image optimizer; revisit the adapter on upgrades.

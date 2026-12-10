@@ -1,4 +1,14 @@
 import { portfolioItems } from './services';
 import { projects } from './redesign';
-// Keep the original portfolio galleries, and prefer their existing project imagery.
-export const projectCards = projects.map(p=>{const original=portfolioItems.find(i=>i.id===p.id);return {...p,image:original?.images?.[0]||original?.image||'/bim-icon.svg',images:original?.images?.length?original.images:[original?.image||'/bim-icon.svg']};});
+import generatedMedia from './portfolio-media.json';
+
+// Prefer preprocessed static images. Preserve the source URL for unavailable assets.
+const media: Record<string, string> = generatedMedia;
+const resolveImage = (url: string) => media[url] || url;
+
+export const projectCards = projects.map(project => {
+  const original = portfolioItems.find(item => item.id === project.id);
+  const cover = original?.images?.[0] || original?.image || '/bim-icon.svg';
+  const gallery = original?.images?.length ? original.images : [original?.image || '/bim-icon.svg'];
+  return { ...project, image: resolveImage(cover), images: gallery.map(resolveImage) };
+});
