@@ -31,3 +31,10 @@ export const projects = [
 {slug:'executive-office',id:4,title:'Executive Office',tags:['Commercial','Architectural BIM'],filters:['Commercial'],description:'Architectural modeling for office spaces.'},
 {slug:'residential-project',id:6,title:'Residential Project',tags:['Residential','LOD 300'],filters:['Residential'],description:'Residential architectural modeling and documentation.'}
 ];
+
+// Keep existing indexed service URLs stable across the redesign.
+export function servicePageSlug(slug: string): string {
+  if (slug === 'scan-to-bim') return 'scan-to-bim-services';
+  if (slug === 'revit-advanced-bim') return 'revit-advanced-bim-support';
+  return slug;
+}
